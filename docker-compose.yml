@@ -1,0 +1,55 @@
+name: rarebeauty
+
+services:
+  wp:
+    container_name: sajt
+    build:
+      context: ./wordpress
+      dockerfile: Dockerfile
+    env_file: wordpress/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      - wp:/var/www/html/
+    networks:
+      - beauty_mreza
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80 || exit 1"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+    restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "2"
+
+  db:
+    container_name: baza
+    build:
+      context: ./db
+      dockerfile: Dockerfile
+    env_file: db/.env
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - beauty_mreza
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+networks:
+  beauty_mreza:
+
+volumes:
+  wp:
+  db_data:
